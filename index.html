@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>팔로워 숲 · 내 나무 찾기</title>
+<meta name="description" content="팔로우하면 숲에 내 이름으로 나무 한 그루가 자라요. 아이디로 내 나무를 찾아보세요.">
+<meta property="og:title" content="팔로워 숲 · 내 나무 찾기">
+<meta property="og:description" content="팔로우하면 숲에 내 이름으로 나무 한 그루가 자라요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정한 공원 안내, 휴대폰 한 손 조작
+   IDEA: 눈 덮인 숲을 손가락으로 돌려보며 내 나무를 찾는 3D 숲 지도
+   PICTURE: 팔로워 수만큼 나무가 나선형으로 퍼진 3D 숲, 검색한 나무가 노랗게 빛남
+   COLOUR and TYPE: 숲 초록, 표찰 먹색, 노랑 강조 / Jua 제목, Gothic A1 본문
+   LAYOUT: 제목 → 검색 → 결과 → 3D 숲(화면 대부분) → 현황 → 약속 */
+:root{color-scheme:light dark;--bg:light-dark(#2f8f4e,#12301d);--card:light-dark(#ffffff,#1b2a20);--cink:light-dark(#14251a,#e7f0e8);--sub:light-dark(#4d6253,#a9c0ae);--sign:#2b2f2c;--y:#ffd84a;--line:light-dark(#d5e0d2,#31473a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,36px) 14px 48px;display:grid;gap:14px}
+.brand{margin:0;font-weight:800;opacity:.92}
+h1{font:400 clamp(34px,9vw,50px)/1.05 "Jua",sans-serif;margin:0}
+.lead{margin:4px 0 0;opacity:.92}
+form{display:flex;gap:8px}
+.at{position:relative;flex:1}
+.at span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#4d6253;font-weight:800}
+input{width:100%;height:52px;border-radius:14px;border:3px solid var(--sign);padding:0 14px 0 34px;font:700 17px "Gothic A1",sans-serif;background:#fff;color:#14251a}
+button{height:52px;padding:0 20px;border-radius:14px;border:3px solid var(--sign);background:var(--y);color:#14251a;font:400 20px "Jua",sans-serif;cursor:pointer;white-space:nowrap}
+input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.res{background:var(--sign);border-radius:18px;padding:14px 18px;min-height:84px;display:grid;align-content:center;gap:2px}
+.res .who{font:400 clamp(22px,6vw,28px)/1.2 "Jua",sans-serif;color:var(--y);overflow-wrap:anywhere}
+.res .where{font-weight:700}.res .nb{font-size:14px;opacity:.8;overflow-wrap:anywhere}
+.view{position:relative;height:min(78vh,760px);min-height:380px;border-radius:20px;overflow:hidden;border:3px solid var(--sign);background:#cfe0ef;touch-action:none}
+.view canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.pill{background:rgba(20,37,26,.85);color:#fff;border-radius:999px;padding:6px 12px;font:400 16px "Jua",sans-serif}
+.pill b{color:var(--y);font-weight:400}.pill.ev{background:#c8352b}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.tools button{height:44px;padding:0 14px;font-size:16px;border-width:2px}
+.hint{position:absolute;left:10px;bottom:12px;color:#14251a;background:rgba(255,255,255,.85);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1f5c33;border:3px solid #14251a;border-radius:14px;padding:4px 12px;font:400 18px "Jua",sans-serif;white-space:nowrap;pointer-events:none}
+.tag.me{background:var(--y);color:#14251a}
+.empty{position:absolute;left:50%;top:15%;transform:translate(-50%,-50%);text-align:center;color:#14251a;font:400 20px/1.35 "Jua",sans-serif;background:rgba(255,255,255,.9);border:3px solid #14251a;border-radius:16px;padding:10px 16px;width:min(340px,88%);word-break:keep-all}
+.card{background:var(--card);color:var(--cink);border-radius:18px;padding:16px 18px;display:grid;gap:10px}
+.card h2{font:400 22px/1.2 "Jua",sans-serif;margin:0}.card p{margin:0}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.nums div{display:grid}.nums b{font:400 clamp(20px,5.6vw,30px)/1.1 "Jua",sans-serif;white-space:nowrap}.nums span{font-size:13px;color:var(--sub)}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:#2f8f4e;border-radius:7px}
+.cap{font-size:13px;color:var(--sub);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{height:44px;padding:0 14px;font-size:16px;border-width:2px;background:transparent;color:var(--cink);border-color:var(--line)}
+.tabs button[aria-pressed=true]{background:var(--sign);color:#fff;border-color:var(--sign)}
+.recent{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.recent button{height:44px;padding:0 14px;font:700 14px "Gothic A1",sans-serif;border-width:2px;border-color:var(--line);background:transparent;color:var(--cink)}
+@media(prefers-reduced-motion:reduce){.tag{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">팔로워 숲 · @followersup.kr</p>
+    <h1>내 나무 찾기</h1>
+    <p class="lead">팔로우하면 숲에 내 이름으로 나무 한 그루가 자라요. 숲을 끌어서 둘러보고, 나무를 누르면 주인이 보여요.</p>
+  </header>
+  <form id="f">
+    <label class="at"><span>@</span><input id="q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="인스타 아이디" aria-label="인스타 아이디"></label>
+    <button type="submit">찾기</button>
+  </form>
+  <div class="res" id="res" aria-live="polite"><div class="where">숲을 불러오는 중이에요…</div></div>
+
+  <div class="view" id="view" role="img" aria-label="팔로워 숲 3D 지도">
+    <div class="hud"><span class="pill">숲 <b id="hF">1</b>/10</span><span class="pill" id="hS">겨울</span><span class="pill" id="hW" hidden></span><span class="pill ev" id="hEv" hidden></span></div>
+    <div class="hint" id="hint">끌어서 돌리기 · 두 손가락으로 확대</div>
+    <div class="tools"><button type="button" id="home">처음 위치</button></div>
+  </div>
+
+  <section class="card" id="evCard" hidden>
+    <h2 id="evTitle"></h2>
+    <p id="evText">매일 투표 댓글이 대비 게이지를 채워요. 게이지가 차면 숲을 지킬 수 있어요.</p>
+    <div class="bar" id="evBarBox"><i id="evBar" style="background:#c8352b"></i></div>
+    <p class="cap" id="evNum"></p>
+  </section>
+
+  <section class="card">
+    <h2 id="fTitle">숲 현황</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="nums">
+      <div><b id="nAll">–</b><span>전체 나무 (그루)</span></div>
+      <div><b id="nForest">–</b><span>지금 숲 / 10,000</span></div>
+      <div><b id="nLeft">–</b><span>다음 진짜 나무까지 (명)</span></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="cap" id="upd"></p>
+  </section>
+
+  <section class="card">
+    <h2>방금 심긴 나무</h2>
+    <ul class="recent" id="recent"></ul>
+  </section>
+
+  <section class="card">
+    <h2>이 숲의 약속</h2>
+    <p>팔로워 1명이 나무 1그루예요. 1만 그루가 모이면 숲 하나가 완성돼요. 이름 짓기 게시물에서 좋아요를 가장 많이 받은 댓글이 숲 이름이 돼요.</p>
+    <p>10만 명이 모일 때마다, 그 숲 10개의 이름으로 진짜 나무 10그루를 심어요.</p>
+    <p class="cap">명단은 하루에 한 번 업데이트돼요. 방금 팔로우했다면 내일 다시 찾아보세요. 나무 번호는 팔로우한 순서이고, 한 번 정해지면 바뀌지 않아요.</p>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+{
+const $=id=>document.getElementById(id);
+const N=10000,GOAL=100000,SP=1.5;
+const fmt=n=>n.toLocaleString('ko-KR');
+const norm=s=>String(s||'').trim().replace(/^@+/,'').toLowerCase();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// season (Korea time)
+const mon=new Date(Date.now()+9*3600e3).getUTCMonth()+1;
+const SEASON=mon>=3&&mon<=5?'spring':mon>=6&&mon<=8?'summer':mon>=9&&mon<=11?'autumn':'winter';
+const TH={spring:{n:'봄',sky:0xbfe4ff,fog:0xdff1ff,ground:0x9fd67a,leaves:[0x3f9b4b,0x5bb55a,0xf2a6c2,0x2f7d3e],snow:0},
+ summer:{n:'여름',sky:0x8fd0ff,fog:0xcfeaff,ground:0x7cc45a,leaves:[0x2e8b3e,0x1f6e34,0x47a84d,0x3a9a46],snow:0},
+ autumn:{n:'가을',sky:0xffd9a8,fog:0xfff0dc,ground:0xc9b26a,leaves:[0xe07a2e,0xd4a72c,0xb5452b,0x5f8f3a],snow:0},
+ winter:{n:'겨울',sky:0xb9d0e6,fog:0xdbe7f2,ground:0xeef3f7,leaves:[0x2f5d4a,0x3f7560,0x295244],snow:1}}[SEASON];
+$('hS').textContent=TH.n;
+
+// scene
+const view=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(TH.sky);scene.fog=new THREE.Fog(TH.fog,90,360);
+const cam=new THREE.PerspectiveCamera(45,1,0.5,1200);
+const ctl=new OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.46;ctl.minDistance=8;ctl.maxDistance=420;ctl.enablePan=true;ctl.screenSpacePanning=false;
+const hemi=new THREE.HemisphereLight(0xffffff,0x6b7b6a,1.1);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(60,120,40);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(600,64),new THREE.MeshLambertMaterial({color:TH.ground}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-3;scene.add(ground);
+const MAPS=140,GN=84,GH=new Float32Array(GN*GN).fill(NaN);let mapMesh=null;
+function hAt(x,z){const u=Math.floor((x/MAPS+0.5)*GN),v=Math.floor((z/MAPS+0.5)*GN);if(u<0||v<0||u>=GN||v>=GN)return 0;const h=GH[v*GN+u];return h===h?h:0}
+new GLTFLoader().load('assets/ground_winter.glb',g=>{mapMesh=g.scene;mapMesh.scale.setScalar(MAPS);mapMesh.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(mapMesh);mapMesh.position.y=-box.min.y-6;mapMesh.updateMatrixWorld(true);
+ const v=new THREE.Vector3();mapMesh.traverse(o=>{if(!o.isMesh)return;if(o.material){o.material.metalness=0;o.material.roughness=1}
+  const p=o.geometry.attributes.position;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld);const a=Math.floor((v.x/MAPS+0.5)*GN),b=Math.floor((v.z/MAPS+0.5)*GN);if(a<0||b<0||a>=GN||b>=GN)continue;const q=b*GN+a;if(!(GH[q]>=v.y))GH[q]=v.y}});
+ for(let pass=0;pass<12;pass++)for(let q=0;q<GN*GN;q++){if(GH[q]===GH[q])continue;const n=[GH[q-1],GH[q+1],GH[q-GN],GH[q+GN]].filter(h=>h===h);if(n.length)GH[q]=Math.max(...n)}
+ scene.add(mapMesh);window._mapReady=true;if(window._rebuild)window._rebuild()},undefined,()=>{window._mapReady=true});
+const trunkG=new THREE.CylinderGeometry(0.22,0.3,1.6,6);trunkG.translate(0,0.8,0);
+const pineG=new THREE.ConeGeometry(1.25,3.2,7);pineG.translate(0,3.0,0);
+const roundG=new THREE.IcosahedronGeometry(1.35,0);roundG.translate(0,2.9,0);
+const capG=new THREE.ConeGeometry(0.62,0.9,7);capG.translate(0,4.25,0);
+const white=new THREE.MeshLambertMaterial({color:0xffffff});
+{const n=260,bg=new THREE.InstancedMesh(pineG,new THREE.MeshLambertMaterial({color:TH.leaves[1]}),n),M=new THREE.Matrix4(),r=rng(99);
+ for(let i=0;i<n;i++){const a=i/n*6.283+r()*.02,d=230+r()*60,s=3+r()*3;M.makeScale(s,s*(0.8+r()*.6),s);M.setPosition(Math.cos(a)*d,0,Math.sin(a)*d);bg.setMatrixAt(i,M)}}
+const signGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color:0x8a5a3a});
+ const post=new THREE.Mesh(new THREE.BoxGeometry(0.3,2.4,0.3),wood);post.position.set(0,1.2,-0.26);signGrp.add(post);
+ const cv2=document.createElement('canvas');cv2.width=512;cv2.height=208;const g2=cv2.getContext('2d');g2.fillStyle='#fff3d6';g2.fillRect(0,0,512,208);g2.fillStyle='#1f5c33';g2.textAlign='center';g2.textBaseline='middle';g2.font='bold 64px sans-serif';g2.fillText('1번 나무 자리',256,104);
+ const tex=new THREE.CanvasTexture(cv2);tex.colorSpace=THREE.SRGBColorSpace;
+ const board=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.3,0.2),[new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({map:tex}),new THREE.MeshLambertMaterial({color:0xfff3d6})]);board.position.y=2.4;signGrp.add(board);
+ const sp=new THREE.Mesh(new THREE.ConeGeometry(0.45,1.1,6),new THREE.MeshLambertMaterial({color:0x3f9b4b}));sp.position.set(2.2,0.55,0.6);signGrp.add(sp);
+ signGrp.position.set(0,0,0);scene.add(signGrp)}
+let meshes=[],idsInForest=[],posOf=[];
+
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function place(j){const r=rng(j*7919+13);const ang=j*2.39996323+r()*0.4,rad=SP*Math.sqrt(j+1)*(0.94+r()*0.12)+9;
+ return {x:Math.cos(ang)*rad,z:Math.sin(ang)*rad,s:0.8+r()*0.45,rot:r()*6.28,k:r()<0.55?0:1,c:Math.floor(r()*TH.leaves.length)}}
+
+let ids=[],index=new Map(),names=[],total=0,forest=1,sel=-1;
+function build(){
+ lit=null;for(const m of meshes){scene.remove(m)}meshes=[];
+ const off=(forest-1)*N;idsInForest=[];for(let j=0;j<N;j++){if(ids[off+j])idsInForest.push(j)}
+ const n=idsInForest.length;posOf=[];
+ const trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x6b4a2f}),Math.max(1,n));
+ const pine=new THREE.InstancedMesh(pineG,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,n));
+ const round=new THREE.InstancedMesh(roundG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),Math.max(1,n));
+ const cap=TH.snow?new THREE.InstancedMesh(capG,white,Math.max(1,n)):null;
+ const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),C=new THREE.Color();
+ let np=0,nr=0,nc=0;const hide=new THREE.Matrix4().makeScale(0,0,0);
+ pine.userData.map=[];round.userData.map=[];trunk.userData.map=[];
+ idsInForest.forEach((j,i)=>{const p=place(j);posOf[i]=p;p.y=hAt(p.x,p.z);q.setFromAxisAngle(new THREE.Vector3(0,1,0),p.rot);S.setScalar(p.s);P.set(p.x,p.y,p.z);M.compose(P,q,S);
+  trunk.setMatrixAt(i,M);trunk.userData.map[i]=i;C.setHex(TH.leaves[p.c]);
+  if(p.k===0){pine.setMatrixAt(np,M);pine.setColorAt(np,C);pine.userData.map[np]=i;p.mesh='p';p.mi=np;np++;if(cap){cap.setMatrixAt(nc++,M)}}
+  else{round.setMatrixAt(nr,M);round.setColorAt(nr,C);round.userData.map[nr]=i;p.mesh='r';p.mi=nr;nr++}});
+ pine.count=np;round.count=nr;trunk.count=n;if(cap)cap.count=nc;
+ for(const m of [trunk,pine,round,cap]){if(!m)continue;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();scene.add(m);meshes.push(m)}
+ window._pick=[pine,round,trunk];
+ $('hF').textContent=forest;
+ view.querySelector('.empty')?.remove();signGrp.visible=false;
+ if(!n){const e=document.createElement('div');e.className='empty';e.textContent='아직 빈 들판이에요. 팔로우하면 1번 나무의 주인이 돼요.';view.appendChild(e)}
+ home(true);
+}
+function radius(){return SP*Math.sqrt(Math.max(1,idsInForest.length))+8}
+let fly=null;
+function home(now){const d=178;flyTo(new THREE.Vector3(0,0,4),new THREE.Vector3(0,d*0.8,d*0.72),now)}
+function flyTo(target,pos,now){if(now||reduce){ctl.target.copy(target);cam.position.copy(pos);fly=null;return}fly={t0:performance.now(),ft:ctl.target.clone(),fp:cam.position.clone(),tt:target,tp:pos}}
+
+// selection marker + tags
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.9,0.22,8,40),new THREE.MeshBasicMaterial({color:0xffd84a}));ring.rotation.x=Math.PI/2;ring.visible=false;scene.add(ring);
+let lit=null;const YEL=new THREE.Color(0xffd84a);
+function paintSel(i,on){const p=posOf[i];if(!p)return;const m=p.mesh==='p'?window._pick[0]:window._pick[1];m.setColorAt(p.mi,on?YEL:new THREE.Color(TH.leaves[p.c]));m.instanceColor.needsUpdate=true}
+const tag=document.createElement('div');tag.className='tag me';tag.hidden=true;view.appendChild(tag);
+let tagPos=null;
+function select(i,flyNow){
+ if(lit!=null){paintSel(lit,false);lit=null}
+ if(i<0){sel=-1;ring.visible=false;tag.hidden=true;tagPos=null;return}
+ const p=posOf[i];sel=i;ring.position.set(p.x,(p.y||0)+0.3,p.z);ring.visible=true;paintSel(i,true);lit=i;
+ tag.textContent='@'+ids[(forest-1)*N+idsInForest[i]];tag.hidden=false;tagPos=new THREE.Vector3(p.x,(p.y||0)+5.2*p.s+0.6,p.z);
+ if(flyNow!==false)flyTo(new THREE.Vector3(p.x,(p.y||0)+2,p.z),new THREE.Vector3(p.x+4,(p.y||0)+38,p.z+13));
+}
+// weather (Seoul, live)
+const PN=1600,pg=new THREE.BufferGeometry(),pa=new Float32Array(PN*3);for(let i=0;i<PN;i++){pa[i*3]=(Math.random()-.5)*300;pa[i*3+1]=Math.random()*110;pa[i*3+2]=(Math.random()-.5)*300}
+pg.setAttribute('position',new THREE.BufferAttribute(pa,3));const pm=new THREE.PointsMaterial({color:0xffffff,size:0.6,transparent:true,opacity:.95});
+const precip=new THREE.Points(pg,pm);precip.frustumCulled=false;precip.visible=false;scene.add(precip);let fall=0;
+const WX={clear:'맑음',cloudy:'흐림',fog:'안개',rain:'비',snow:'눈'};
+function kindOf(c){if(c===0||c===1)return'clear';if(c===2||c===3)return'cloudy';if(c===45||c===48)return'fog';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c>=51)return'rain';return'clear'}
+function applyWeather(kind,temp,isDay){const sky=new THREE.Color(TH.sky),grey=new THREE.Color(0xaeb9c4),night=new THREE.Color(0x101a33);
+ let light=1,fogK=1;if(kind==='cloudy'){sky.lerp(grey,.6);light=.85}if(kind==='fog'){sky.lerp(grey,.75);light=.8;fogK=.35}if(kind==='rain'){sky.lerp(new THREE.Color(0x7f8c99),.8);light=.7;fogK=.7}if(kind==='snow'){sky.lerp(new THREE.Color(0xd7e0ea),.7);light=.9;fogK=.75}
+ if(!isDay){sky.lerp(night,.85);light*=.45}
+ scene.background=sky;scene.fog.color.copy(sky);window._fogK=fogK;scene.fog.near=200*fogK;scene.fog.far=700*fogK;hemi.intensity=1.1*light;sun.intensity=1.3*light*(kind==='clear'?1:.6);
+ precip.visible=!reduce&&(kind==='snow'||kind==='rain');fall=kind==='rain'?1.4:0.07;pm.size=kind==='rain'?0.28:0.6;pm.color.set(kind==='rain'?0xa9c6e6:0xffffff);
+ const w=$('hW');w.hidden=false;w.textContent='서울 '+WX[kind]+(typeof temp==='number'?' '+Math.round(temp)+'°':'')+(isDay?'':' · 밤')}
+{const force=new URLSearchParams(location.search).get('wx');
+ if(force&&WX[force.split('-')[0]])applyWeather(force.split('-')[0],null,!force.endsWith('-night'));
+ else fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,is_day&timezone=Asia%2FSeoul').then(r=>r.json()).then(d=>{const c=d.current;applyWeather(kindOf(c.weather_code),c.temperature_2m,c.is_day!==0)}).catch(()=>{})}
+
+// picking
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};$('hint').hidden=true});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;down=null;
+ const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+ const hits=ray.intersectObjects(window._pick||[],false);if(!hits.length)return;const h=hits[0];const i=h.object.userData.map[h.instanceId];if(i==null)return;
+ const id=ids[(forest-1)*N+idsInForest[i]];showResult(id,false);select(i,false)});
+
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);resize();
+const V=new THREE.Vector3();
+renderer.setAnimationLoop(t=>{
+ if(fly){const k=Math.min(1,(t-fly.t0)/1100),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;ctl.target.lerpVectors(fly.ft,fly.tt,e);cam.position.lerpVectors(fly.fp,fly.tp,e);if(k>=1)fly=null}
+ ctl.update();
+ if(ring.visible&&!reduce){ring.scale.setScalar(1+0.12*Math.sin(t/260))}
+ if(precip.visible){for(let i=1;i<pa.length;i+=3){pa[i]-=fall;if(pa[i]<0)pa[i]=110}pg.attributes.position.needsUpdate=true}
+ renderer.render(scene,cam);
+ if(tagPos&&!tag.hidden){V.copy(tagPos).project(cam);const vis=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1;tag.style.display=vis?'block':'none';tag.style.left=(V.x*.5+.5)*view.clientWidth+'px';tag.style.top=(-V.y*.5+.5)*view.clientHeight+'px'}
+});
+$('home').addEventListener('click',()=>{select(-1);home()});
+
+// data + UI
+const fname=k=>names[k-1]||'이름 없는 숲';
+function line(cls,text){const d=document.createElement('div');d.className=cls;d.textContent=text;return d}
+function stats(){const last=Math.max(1,Math.ceil(ids.length/N));
+ $('fTitle').textContent=forest+'번 숲 · '+fname(forest);
+ $('nAll').textContent=fmt(total);$('nForest').textContent=fmt(idsInForest.length);$('nLeft').textContent=fmt(Math.ceil((total+1)/GOAL)*GOAL-total);
+ $('bar').style.width=Math.min(100,idsInForest.length/N*100)+'%';
+ const tabs=$('tabs');tabs.textContent='';if(last>1)for(let k=1;k<=last;k++){const b=document.createElement('button');b.type='button';b.textContent=k+'번 숲';b.setAttribute('aria-pressed',k===forest);b.onclick=()=>{forest=k;select(-1);build();stats()};tabs.appendChild(b)}}
+function showResult(raw,move){const key=norm(raw),res=$('res');res.textContent='';
+ if(!key){res.appendChild(line('where',total?'아이디를 검색하면 내 나무가 노랗게 빛나요.':'아직 빈 들판이에요. 첫 번째 나무의 주인이 되어 보세요.'));select(-1);return}
+ const g=index.get(key);
+ if(g===undefined){res.appendChild(line('who','@'+key));res.appendChild(line('where','아직 명단에 없어요.'));res.appendChild(line('nb','명단은 하루에 한 번 업데이트돼요. 방금 팔로우했다면 내일 다시 찾아보세요.'));select(-1);return}
+ const k=Math.floor(g/N)+1;
+ res.appendChild(line('who','@'+ids[g]+' 님의 나무'));
+ res.appendChild(line('where',k+'번 숲 「'+fname(k)+'」 · '+fmt(g+1)+'번째 나무'));
+ const nb=[ids[g-1],ids[g+1]].filter(Boolean).map(s=>'@'+s);if(nb.length)res.appendChild(line('nb','옆 나무: '+nb.join(', ')));
+ try{localStorage.setItem('mytree-id',key)}catch(e){}
+ if(move!==false){if(k!==forest){forest=k;build();stats()}const i=idsInForest.indexOf(g%N);if(i>=0)select(i);view.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();showResult($('q').value)});
+
+async function load(){
+ const timer=setTimeout(()=>{if(!ids.length)$('res').firstChild.textContent='명단을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'},10000);
+ let m={};
+ try{const [r,mm]=await Promise.all([fetch('roster.json').then(x=>x.json()),fetch('meta.json').then(x=>x.json()).catch(()=>({}))]);m=mm||{};
+  ids=Array.isArray(r)?r.map(s=>typeof s==='string'?s:''):[];}catch(e){ids=[]}
+ clearTimeout(timer);
+ names=Array.isArray(m.names)?m.names.map(String):[];
+ ids.forEach((s,i)=>{if(s){index.set(s.toLowerCase(),i);total++}});
+ forest=Math.max(1,Math.ceil(ids.length/N));
+ $('upd').textContent='지금 숲은 '+TH.n+'이에요.'+(m.updated?' 마지막 업데이트 '+String(m.updated)+'.':'');
+ const ev=m.event;if(ev&&ev.name&&ev.date){const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const d=Math.round((Date.parse(String(ev.date))-Date.parse(today))/864e5);
+  if(d>=0){const lab=String(ev.name)+' '+(d?'D-'+d:'D-DAY');$('evCard').hidden=false;$('evTitle').textContent=lab;$('hEv').hidden=false;$('hEv').textContent=lab;if(ev.text)$('evText').textContent=String(ev.text);if(ev.goal){const n=Math.max(0,+ev.now||0),g=Math.max(1,+ev.goal||1);$('evBar').style.width=Math.min(100,n/g*100)+'%';$('evNum').textContent='대비 게이지 '+fmt(n)+' / '+fmt(g)}else{$('evBarBox').hidden=true;$('evNum').hidden=true}}}
+ const rec=$('recent');for(let i=ids.length-1,c=0;i>=0&&c<6;i--){if(!ids[i])continue;c++;const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent='@'+ids[i];b.onclick=()=>{$('q').value=ids[i];showResult(ids[i])};li.appendChild(b);rec.appendChild(li)}
+ if(!total){const li=document.createElement('li');li.textContent='아직 나무가 없어요. 팔로우하면 1번 나무의 주인이 돼요.';rec.appendChild(li)}
+ build();stats();window._rebuild=()=>{const k=sel;build();stats();if(window._after)window._after()};
+ let saved='';try{saved=localStorage.getItem('mytree-id')||''}catch(e){}
+ if(saved&&index.has(saved)){$('q').value=saved;showResult(saved)}else showResult('');
+}
+load();
+}
+</script>
+</body>
+</html>
