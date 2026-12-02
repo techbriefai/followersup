@@ -282,7 +282,7 @@ renderer.setAnimationLoop(t=>{
  ctl.update();
  if(boardMode!=='center'){const az=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z),rb=LAND+14;boardGrp.position.set(-Math.sin(az)*rb,-5,-Math.cos(az)*rb);boardGrp.rotation.y=az}
  {if(!window._adpill){const e=document.createElement('div');e.className='adpill';e.hidden=true;view.appendChild(e);window._adpill=e;setBoard(window._board||null)}
-  V.set(0,3.6,0.3).applyMatrix4(boardGrp.matrixWorld).project(cam);const on=V.z<1&&Math.abs(V.x)<0.95&&V.y<0.9&&V.y>-1;window._adpill.hidden=on}
+  V.set(0,3.6,0.3).applyMatrix4(boardGrp.matrixWorld).project(cam);const on=V.z<1&&Math.abs(V.x)<0.95&&V.y<0.9&&V.y>-1;window._adpill.hidden=on||sel>=0}
  if(ring.visible&&!reduce){ring.scale.setScalar(1+0.12*Math.sin(t/260))}
  if(precip.visible){for(let i=1;i<pa.length;i+=3){pa[i]-=fall;if(pa[i]<0)pa[i]=110}pg.attributes.position.needsUpdate=true}
  renderer.render(scene,cam);
