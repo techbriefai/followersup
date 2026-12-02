@@ -197,7 +197,7 @@ function setBoard(b){const g=boardCv.getContext('2d'),W=1024,H=512;
  // wooden planks
  for(let i=0;i<6;i++){const y=i*H/6;g.fillStyle=i%2?'#8a5a36':'#966440';g.fillRect(0,y,W,H/6+1);g.strokeStyle='rgba(40,22,10,.35)';g.lineWidth=3;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
  // header
- g.fillStyle='#14251a';g.fillRect(W/2-150,14,300,70);g.fillStyle='#ffd84a';g.textAlign='center';g.textBaseline='middle';g.font='400 52px "Jua","Gothic A1",sans-serif';g.fillText('게시판',W/2,51);
+ const ttl=window._boardTitle||'팔로워 숲';g.font='400 52px "Jua","Gothic A1",sans-serif';const tw=Math.min(W-60,g.measureText(ttl).width+70);g.fillStyle='#14251a';g.fillRect(W/2-tw/2,14,tw,70);g.fillStyle='#ffd84a';g.textAlign='center';g.textBaseline='middle';g.fillText(ttl,W/2,51,W-90);
  // paper notes
  const n=notes.length,gap=28,top=108,ph=H-top-34,pw=Math.min(560,(W-80-gap*(n-1))/n),x0=(W-(pw*n+gap*(n-1)))/2,tilt=[-0.025,0.02,-0.015];
  notes.forEach((t,i)=>{g.save();g.translate(x0+i*(pw+gap)+pw/2,top+ph/2);g.rotate(n===1?-0.012:tilt[i]);
@@ -341,6 +341,7 @@ async function load(){
   if(d>=0){const lab=String(ev.name)+' '+(d?'D-'+d:'D-DAY');$('evCard').hidden=false;$('evTitle').textContent=lab;$('hEv').hidden=false;$('hEv').textContent=lab;if(ev.text)$('evText').textContent=String(ev.text);if(ev.goal){const n=Math.max(0,+ev.now||0),g=Math.max(1,+ev.goal||1);$('evBar').style.width=Math.min(100,n/g*100)+'%';$('evNum').textContent='대비 게이지 '+fmt(n)+' / '+fmt(g)}else{$('evBarBox').hidden=true;$('evNum').hidden=true}}}
  const rec=$('recent');for(let i=ids.length-1,c=0;i>=0&&c<6;i--){if(!ids[i])continue;c++;const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent='@'+ids[i];b.onclick=()=>{$('q').value=ids[i];showResult(ids[i])};li.appendChild(b);rec.appendChild(li)}
  if(!total){const li=document.createElement('li');li.textContent='아직 나무가 없어요. 팔로우하면 1번 나무의 주인이 돼요.';rec.appendChild(li)}
+ window._boardTitle=forest+'번 숲 · '+fname(forest);setBoard(window._board);
  build();stats();window._rebuild=()=>{const k=sel;build();stats();if(window._after)window._after()};
  let saved='';try{saved=localStorage.getItem('mytree-id')||''}catch(e){}
  if(saved&&index.has(saved)){$('q').value=saved;showResult(saved)}else showResult('');
