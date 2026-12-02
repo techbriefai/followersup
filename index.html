@@ -160,13 +160,14 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-3;scene.add(ground);
 const TIERS=[30,100,300,1000,3000,10000];function sizeFor(n){const cap=TIERS.find(t=>n<=t)||10000;return Math.max(30,Math.round(SP*Math.sqrt(cap)/0.30))}
 let MAPS=30,rawMap=null;const GN=84,GH=new Float32Array(GN*GN).fill(NaN);let mapMesh=null;
 function hAt(x,z){const u=Math.floor((x/MAPS+0.5)*GN),v=Math.floor((z/MAPS+0.5)*GN);if(u<0||v<0||u>=GN||v>=GN)return 0;const h=GH[v*GN+u];return h===h?h:0}
+function psz(){return (curKind==='rain'?0.28:0.6)*Math.max(.35,Math.min(1,MAPS/140*1.3))}
 function fitMap(){if(!mapMesh)return;const key=mapMesh.userData.key;GH.fill(NaN);mapMesh.position.set(0,0,0);
  mapMesh.scale.setScalar(MAPS);mapMesh.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(mapMesh);mapMesh.position.y=-box.min.y-6*MAPS/140;mapMesh.updateMatrixWorld(true);
  const v=new THREE.Vector3();mapMesh.traverse(o=>{if(!o.isMesh)return;if(o.material){o.material.metalness=0;o.material.roughness=key==='rain'?.55:1}
   const p=o.geometry.attributes.position;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld);const a=Math.floor((v.x/MAPS+0.5)*GN),b=Math.floor((v.z/MAPS+0.5)*GN);if(a<0||b<0||a>=GN||b>=GN)continue;const q=b*GN+a;if(!(GH[q]>=v.y))GH[q]=v.y}});
  for(let pass=0;pass<12;pass++)for(let q=0;q<GN*GN;q++){if(GH[q]===GH[q])continue;const n=[GH[q-1],GH[q+1],GH[q-GN],GH[q+GN]].filter(h=>h===h);if(n.length)GH[q]=Math.max(...n)}
- ctl.maxDistance=Math.max(160,MAPS*3);const fs=Math.max(1,MAPS/140),fk=window._fogK||1;scene.fog.near=200*fk*fs;scene.fog.far=700*fk*fs}
+ ctl.maxDistance=Math.max(160,MAPS*3);if(typeof precip!=='undefined'){const ps=Math.max(.3,MAPS/140);precip.scale.set(ps,Math.max(.5,ps),ps);pm.size=psz()}const fs=Math.max(1,MAPS/140),fk=window._fogK||1;scene.fog.near=200*fk*fs;scene.fog.far=700*fk*fs}
 const MAPFILE={snow:'assets/ground_snow.glb',rain:'assets/ground_rain.glb',dry:'assets/ground_dry.glb'};let mapKey=null;
 function loadMap(key){if(key===mapKey)return;mapKey=key;const done=(g,tint)=>{if(mapKey!==key)return;if(mapMesh)scene.remove(mapMesh);
  mapMesh=g.scene;mapMesh.userData.key=key;if(tint)mapMesh.traverse(o=>{if(o.isMesh&&o.material)o.material.color.setHex(tint)});fitMap();
@@ -248,7 +249,7 @@ function applyWeather(kind,temp,isDay){const sky=new THREE.Color(TH.sky),grey=ne
  let light=1,fogK=1;if(kind==='cloudy'){sky.lerp(grey,.6);light=.85}if(kind==='fog'){sky.lerp(grey,.75);light=.8;fogK=.35}if(kind==='rain'){sky.lerp(new THREE.Color(0x7f8c99),.8);light=.7;fogK=.7}if(kind==='snow'){sky.lerp(new THREE.Color(0xd7e0ea),.7);light=.9;fogK=.75}
  if(!isDay){sky.lerp(night,.85);light*=.45}
  scene.background=sky;scene.fog.color.copy(sky);window._fogK=fogK;scene.fog.near=200*fogK;scene.fog.far=700*fogK;hemi.intensity=1.1*light;sun.intensity=1.3*light*(kind==='clear'?1:.6);
- precip.visible=!reduce&&(kind==='snow'||kind==='rain');fall=kind==='rain'?1.4:0.07;pm.size=kind==='rain'?0.28:0.6;pm.color.set(kind==='rain'?0xa9c6e6:0xffffff);
+ precip.visible=!reduce&&(kind==='snow'||kind==='rain');fall=kind==='rain'?1.4:0.07;curKind=kind;pm.size=psz();pm.color.set(kind==='rain'?0xa9c6e6:0xffffff);
  setGround(kind);const w=$('hW');w.hidden=false;w.textContent='오늘 숲 날씨 · '+WX[kind]+(typeof temp==='number'?' '+Math.round(temp)+'°':'')+(isDay?'':' · 밤')}
 {const force=new URLSearchParams(location.search).get('wx');
  if(force&&WX[force.split('-')[0]])applyWeather(force.split('-')[0],null,!force.endsWith('-night'));
@@ -273,7 +274,7 @@ renderer.setAnimationLoop(t=>{
  renderer.render(scene,cam);
  if(tagPos&&!tag.hidden){V.copy(tagPos).project(cam);const vis=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1;tag.style.display=vis?'block':'none';tag.style.left=(V.x*.5+.5)*view.clientWidth+'px';tag.style.top=(-V.y*.5+.5)*view.clientHeight+'px'}
 });
-$('home').addEventListener('click',()=>{select(-1);home()});
+$('home').addEventListener('click',()=>{showResult('',false);select(-1);const q=document.querySelector('input');if(q)q.value='';home()});
 
 // data + UI
 const fname=k=>names[k-1]||'이름 없는 숲';
