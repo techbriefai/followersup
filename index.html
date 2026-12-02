@@ -194,9 +194,9 @@ const signGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color
 const boardCv=document.createElement('canvas');boardCv.width=1024;boardCv.height=512;const boardTex=new THREE.CanvasTexture(boardCv);boardTex.colorSpace=THREE.SRGBColorSpace;
 function setBoard(b){const g=boardCv.getContext('2d'),L=(b&&b.lines&&b.lines.length?b.lines:['주변 지인에게','알려주세요']).slice(0,3);g.fillStyle=(b&&b.bg)||'#fff3d6';g.fillRect(0,0,1024,512);g.strokeStyle='#14251a';g.lineWidth=18;g.strokeRect(9,9,1006,494);
  g.fillStyle=(b&&b.color)||'#1f5c33';g.textAlign='center';g.textBaseline='middle';const fs=L.length>2?120:150;g.font='400 '+fs+'px "Jua","Gothic A1",sans-serif';L.forEach((t,i)=>g.fillText(String(t),512,256+(i-(L.length-1)/2)*fs*1.2,960));boardTex.needsUpdate=true;if(window._adpill)window._adpill.textContent=L.join(' ')}
-let boardMode='back';
-function layoutBoard(){const u=new URLSearchParams(location.search).get('board');boardMode=u||(window._board&&window._board.pos)||'back';
- if(boardMode==='center'){boardGrp.scale.setScalar(1.6);boardGrp.position.set(0,hAt(0,-2.2),-2.2);signGrp.position.set(-3.4,hAt(-3.4,2.4),2.4);signGrp.rotation.y=0.35}
+let boardMode='center';
+function layoutBoard(){const u=new URLSearchParams(location.search).get('board');boardMode=u||(window._board&&window._board.pos)||'center';
+ if(boardMode==='center'){boardGrp.scale.setScalar(2);boardGrp.position.set(0,hAt(0,-2.2),-2.2);signGrp.position.set(-3.4,hAt(-3.4,2.4),2.4);signGrp.rotation.y=0.35}
  else{boardGrp.scale.setScalar(6);boardGrp.position.set(0,-5,-(LAND+14));signGrp.position.set(0,hAt(0,0),0);signGrp.rotation.y=0}}
 const boardGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color:0x6b4a2f}),side=new THREE.MeshLambertMaterial({color:0x14251a}),face=new THREE.MeshBasicMaterial({map:boardTex,fog:false});
  for(const x of [-2.6,2.6]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.3,5.4,0.3),wood);post.position.set(x,2.7,0);boardGrp.add(post)}
@@ -271,18 +271,20 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};$('hint').hidden=true});
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;down=null;
  const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
- const hits=ray.intersectObjects(window._pick||[],false);if(!hits.length){if(sel>=0){showResult('',false);const q=document.querySelector('input');if(q)q.value=''}return}const h=hits[0];const i=h.object.userData.map[h.instanceId];if(i==null)return;
+ const hits=ray.intersectObjects(window._pick||[],false);
+ {const bh=ray.intersectObject(boardGrp,true)[0];if(bh&&(!hits.length||bh.distance<hits[0].distance)){const bp=boardGrp.position,az=boardGrp.rotation.y,cy=bp.y+3.6*boardGrp.scale.y;if(sel>=0)showResult('',false);const hw=3.9*boardGrp.scale.x,dz=Math.max(hw*2.2,hw/Math.tan(Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)));flyTo(new THREE.Vector3(bp.x,cy,bp.z),new THREE.Vector3(bp.x+Math.sin(az)*dz,cy+dz*0.12,bp.z+Math.cos(az)*dz));return}}if(!hits.length){if(sel>=0){showResult('',false);const q=document.querySelector('input');if(q)q.value=''}return}const h=hits[0];const i=h.object.userData.map[h.instanceId];if(i==null)return;
  const id=ids[(forest-1)*N+idsInForest[i]];showResult(id,false);select(i,false)});
 
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(view);resize();
 const V=new THREE.Vector3();
+window._boardScreen=()=>{const v=new THREE.Vector3(0,3.6,0.3).applyMatrix4(boardGrp.matrixWorld).project(cam);return [(v.x*.5+.5)*view.clientWidth,(-v.y*.5+.5)*view.clientHeight]};
 renderer.setAnimationLoop(t=>{
  if(fly){const k=Math.min(1,(t-fly.t0)/1100),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;ctl.target.lerpVectors(fly.ft,fly.tt,e);cam.position.lerpVectors(fly.fp,fly.tp,e);if(k>=1)fly=null}
  ctl.update();
- if(boardMode!=='center'){const az=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z),rb=LAND+14;boardGrp.position.set(-Math.sin(az)*rb,-5,-Math.cos(az)*rb);boardGrp.rotation.y=az}
+ {const az=Math.atan2(cam.position.x-boardGrp.position.x,cam.position.z-boardGrp.position.z);if(boardMode!=='center'){const a2=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z),rb=LAND+14;boardGrp.position.set(-Math.sin(a2)*rb,-5,-Math.cos(a2)*rb);boardGrp.rotation.y=a2}else boardGrp.rotation.y=az}
  {if(!window._adpill){const e=document.createElement('div');e.className='adpill';e.hidden=true;view.appendChild(e);window._adpill=e;setBoard(window._board||null)}
-  V.set(0,3.6,0.3).applyMatrix4(boardGrp.matrixWorld).project(cam);const on=V.z<1&&Math.abs(V.x)<0.95&&V.y<0.9&&V.y>-1;window._adpill.hidden=on||sel>=0}
+  V.set(0,3.6,0.3).applyMatrix4(boardGrp.matrixWorld).project(cam);const on=V.z<1&&Math.abs(V.x)<0.95&&V.y<0.9&&V.y>-1;window._adpill.hidden=on||sel>=0||boardMode==='center'}
  if(ring.visible&&!reduce){ring.scale.setScalar(1+0.12*Math.sin(t/260))}
  if(precip.visible){for(let i=1;i<pa.length;i+=3){pa[i]-=fall;if(pa[i]<0)pa[i]=110}pg.attributes.position.needsUpdate=true}
  renderer.render(scene,cam);
