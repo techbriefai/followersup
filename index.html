@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="res" id="res" aria-live="polite"><div class="where">숲을 불러오는 중이에요…</div></div>
 
   <div class="view" id="view" role="img" aria-label="팔로워 숲 3D 지도">
-    <div class="hud"><span class="pill">숲 <b id="hF">1</b>/10</span><span class="pill" id="hS">겨울</span><span class="pill" id="hW" hidden></span><span class="pill ev" id="hEv" hidden></span></div>
+    <div class="hud"><span class="pill">숲 <b id="hF">1</b>/10</span><span class="pill" id="hS" hidden></span><span class="pill" id="hW" hidden></span><span class="pill ev" id="hEv" hidden></span></div>
     <div class="hint" id="hint">끌어서 돌리기 · 두 손가락으로 확대</div>
     <div class="tools"><button type="button" id="home">처음 위치</button></div>
   </div>
@@ -164,7 +164,11 @@ new GLTFLoader().load('assets/ground_winter.glb',g=>{mapMesh=g.scene;mapMesh.sca
  const v=new THREE.Vector3();mapMesh.traverse(o=>{if(!o.isMesh)return;if(o.material){o.material.metalness=0;o.material.roughness=1}
   const p=o.geometry.attributes.position;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld);const a=Math.floor((v.x/MAPS+0.5)*GN),b=Math.floor((v.z/MAPS+0.5)*GN);if(a<0||b<0||a>=GN||b>=GN)continue;const q=b*GN+a;if(!(GH[q]>=v.y))GH[q]=v.y}});
  for(let pass=0;pass<12;pass++)for(let q=0;q<GN*GN;q++){if(GH[q]===GH[q])continue;const n=[GH[q-1],GH[q+1],GH[q-GN],GH[q+GN]].filter(h=>h===h);if(n.length)GH[q]=Math.max(...n)}
- scene.add(mapMesh);window._mapReady=true;if(window._rebuild)window._rebuild()},undefined,()=>{window._mapReady=true});
+ scene.add(mapMesh);setGround(curKind);window._mapReady=true;if(window._rebuild)window._rebuild()},undefined,()=>{window._mapReady=true});
+const GLOOK={snow:[0xffffff,0xeef3f7],rain:[0x8a7355,0x6f5d45],dry:[0xb89a6e,0x9c8560]};let curKind='clear';
+function setGround(kind){curKind=kind;const g=GLOOK[kind==='snow'?'snow':kind==='rain'?'rain':'dry'];
+ if(mapMesh)mapMesh.traverse(o=>{if(o.isMesh&&o.material)o.material.color.setHex(g[0])});ground.material.color.setHex(g[1]);
+ if(window._cap)window._cap.visible=kind==='snow'}
 const trunkG=new THREE.CylinderGeometry(0.22,0.3,1.6,6);trunkG.translate(0,0.8,0);
 const pineG=new THREE.ConeGeometry(1.25,3.2,7);pineG.translate(0,3.0,0);
 const roundG=new THREE.IcosahedronGeometry(1.35,0);roundG.translate(0,2.9,0);
@@ -193,7 +197,7 @@ function build(){
  const trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x6b4a2f}),Math.max(1,n));
  const pine=new THREE.InstancedMesh(pineG,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,n));
  const round=new THREE.InstancedMesh(roundG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),Math.max(1,n));
- const cap=TH.snow?new THREE.InstancedMesh(capG,white,Math.max(1,n)):null;
+ const cap=new THREE.InstancedMesh(capG,white,Math.max(1,n));cap.visible=curKind==='snow';window._cap=cap;
  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),C=new THREE.Color();
  let np=0,nr=0,nc=0;const hide=new THREE.Matrix4().makeScale(0,0,0);
  pine.userData.map=[];round.userData.map=[];trunk.userData.map=[];
@@ -238,7 +242,7 @@ function applyWeather(kind,temp,isDay){const sky=new THREE.Color(TH.sky),grey=ne
  if(!isDay){sky.lerp(night,.85);light*=.45}
  scene.background=sky;scene.fog.color.copy(sky);window._fogK=fogK;scene.fog.near=200*fogK;scene.fog.far=700*fogK;hemi.intensity=1.1*light;sun.intensity=1.3*light*(kind==='clear'?1:.6);
  precip.visible=!reduce&&(kind==='snow'||kind==='rain');fall=kind==='rain'?1.4:0.07;pm.size=kind==='rain'?0.28:0.6;pm.color.set(kind==='rain'?0xa9c6e6:0xffffff);
- const w=$('hW');w.hidden=false;w.textContent='오늘 숲 날씨 · '+WX[kind]+(typeof temp==='number'?' '+Math.round(temp)+'°':'')+(isDay?'':' · 밤')}
+ setGround(kind);const w=$('hW');w.hidden=false;w.textContent='오늘 숲 날씨 · '+WX[kind]+(typeof temp==='number'?' '+Math.round(temp)+'°':'')+(isDay?'':' · 밤')}
 {const force=new URLSearchParams(location.search).get('wx');
  if(force&&WX[force.split('-')[0]])applyWeather(force.split('-')[0],null,!force.endsWith('-night'));
  else fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,is_day&timezone=Asia%2FSeoul').then(r=>r.json()).then(d=>{const c=d.current;applyWeather(kindOf(c.weather_code),c.temperature_2m,c.is_day!==0)}).catch(()=>{})}
