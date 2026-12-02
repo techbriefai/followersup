@@ -260,7 +260,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};$('hint').hidden=true});
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;down=null;
  const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
- const hits=ray.intersectObjects(window._pick||[],false);if(!hits.length)return;const h=hits[0];const i=h.object.userData.map[h.instanceId];if(i==null)return;
+ const hits=ray.intersectObjects(window._pick||[],false);if(!hits.length){if(sel>=0){showResult('',false);const q=document.querySelector('input');if(q)q.value=''}return}const h=hits[0];const i=h.object.userData.map[h.instanceId];if(i==null)return;
  const id=ids[(forest-1)*N+idsInForest[i]];showResult(id,false);select(i,false)});
 
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
