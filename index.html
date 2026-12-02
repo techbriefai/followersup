@@ -41,6 +41,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2
 .tools button{height:44px;padding:0 14px;font-size:16px;border-width:2px}
 .hint{position:absolute;left:10px;bottom:12px;color:#14251a;background:rgba(255,255,255,.85);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;pointer-events:none}
 .tag{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1f5c33;border:3px solid #14251a;border-radius:14px;padding:4px 12px;font:400 18px "Jua",sans-serif;white-space:nowrap;pointer-events:none}
+.adpill{position:absolute;left:50%;top:54px;transform:translateX(-50%);background:#fff3d6;color:#1f5c33;border:3px solid #14251a;border-radius:12px;padding:5px 14px;font:400 17px "Jua",sans-serif;white-space:nowrap;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 .tag.me{background:var(--y);color:#14251a}
 .empty{position:absolute;left:50%;top:15%;transform:translate(-50%,-50%);text-align:center;color:#14251a;font:400 20px/1.35 "Jua",sans-serif;background:rgba(255,255,255,.9);border:3px solid #14251a;border-radius:16px;padding:10px 16px;width:min(340px,88%);word-break:keep-all}
 .card{background:var(--card);color:var(--cink);border-radius:18px;padding:16px 18px;display:grid;gap:10px}
@@ -192,7 +193,7 @@ const signGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color
 // billboard (future ad slot). Text comes from meta.json "board".
 const boardCv=document.createElement('canvas');boardCv.width=1024;boardCv.height=512;const boardTex=new THREE.CanvasTexture(boardCv);boardTex.colorSpace=THREE.SRGBColorSpace;
 function setBoard(b){const g=boardCv.getContext('2d'),L=(b&&b.lines&&b.lines.length?b.lines:['주변 지인에게','알려주세요']).slice(0,3);g.fillStyle=(b&&b.bg)||'#fff3d6';g.fillRect(0,0,1024,512);g.strokeStyle='#14251a';g.lineWidth=18;g.strokeRect(9,9,1006,494);
- g.fillStyle=(b&&b.color)||'#1f5c33';g.textAlign='center';g.textBaseline='middle';const fs=L.length>2?120:150;g.font='400 '+fs+'px "Jua","Gothic A1",sans-serif';L.forEach((t,i)=>g.fillText(String(t),512,256+(i-(L.length-1)/2)*fs*1.2,960));boardTex.needsUpdate=true}
+ g.fillStyle=(b&&b.color)||'#1f5c33';g.textAlign='center';g.textBaseline='middle';const fs=L.length>2?120:150;g.font='400 '+fs+'px "Jua","Gothic A1",sans-serif';L.forEach((t,i)=>g.fillText(String(t),512,256+(i-(L.length-1)/2)*fs*1.2,960));boardTex.needsUpdate=true;if(window._adpill)window._adpill.textContent=L.join(' ')}
 let boardMode='back';
 function layoutBoard(){const u=new URLSearchParams(location.search).get('board');boardMode=u||(window._board&&window._board.pos)||'back';
  if(boardMode==='center'){boardGrp.scale.setScalar(1.6);boardGrp.position.set(0,hAt(0,-2.2),-2.2);signGrp.position.set(-3.4,hAt(-3.4,2.4),2.4);signGrp.rotation.y=0.35}
@@ -279,6 +280,9 @@ const V=new THREE.Vector3();
 renderer.setAnimationLoop(t=>{
  if(fly){const k=Math.min(1,(t-fly.t0)/1100),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;ctl.target.lerpVectors(fly.ft,fly.tt,e);cam.position.lerpVectors(fly.fp,fly.tp,e);if(k>=1)fly=null}
  ctl.update();
+ if(boardMode!=='center'){const az=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z),rb=LAND+14;boardGrp.position.set(-Math.sin(az)*rb,-5,-Math.cos(az)*rb);boardGrp.rotation.y=az}
+ {if(!window._adpill){const e=document.createElement('div');e.className='adpill';e.hidden=true;view.appendChild(e);window._adpill=e;setBoard(window._board||null)}
+  V.set(0,3.6,0.3).applyMatrix4(boardGrp.matrixWorld).project(cam);const on=V.z<1&&Math.abs(V.x)<0.95&&V.y<0.9&&V.y>-1;window._adpill.hidden=on}
  if(ring.visible&&!reduce){ring.scale.setScalar(1+0.12*Math.sin(t/260))}
  if(precip.visible){for(let i=1;i<pa.length;i+=3){pa[i]-=fall;if(pa[i]<0)pa[i]=110}pg.attributes.position.needsUpdate=true}
  renderer.render(scene,cam);
