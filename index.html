@@ -150,32 +150,30 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(2,devicePixelRatio));
 view.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(TH.sky);scene.fog=new THREE.Fog(TH.fog,90,360);
-const cam=new THREE.PerspectiveCamera(45,1,0.5,1200);
+const cam=new THREE.PerspectiveCamera(45,1,0.5,2400);
 const ctl=new OrbitControls(cam,renderer.domElement);
-ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.46;ctl.minDistance=8;ctl.maxDistance=420;ctl.enablePan=true;ctl.screenSpacePanning=false;
+ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.46;ctl.minDistance=8;ctl.maxDistance=620;ctl.enablePan=true;ctl.screenSpacePanning=false;
 const hemi=new THREE.HemisphereLight(0xffffff,0x6b7b6a,1.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(60,120,40);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.CircleGeometry(600,64),new THREE.MeshLambertMaterial({color:TH.ground}));
+const ground=new THREE.Mesh(new THREE.CircleGeometry(1600,64),new THREE.MeshLambertMaterial({color:TH.ground}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-3;scene.add(ground);
-const TIERS=[12,40,120,400,1200,4000,10000];function sizeFor(n){const cap=TIERS.find(t=>n<=t)||10000;return Math.max(17,Math.round(SP*Math.sqrt(cap)/0.30))}
-let MAPS=17,rawMap=null;const GN=84,GH=new Float32Array(GN*GN).fill(NaN);let mapMesh=null;
-function hAt(x,z){const u=Math.floor((x/MAPS+0.5)*GN),v=Math.floor((z/MAPS+0.5)*GN);if(u<0||v<0||u>=GN||v>=GN)return 0;const h=GH[v*GN+u];return h===h?h:0}
-function psz(){return (curKind==='rain'?0.28:0.6)*Math.max(.35,Math.min(1,MAPS/140*1.3))}
-function fitMap(){if(!mapMesh)return;const key=mapMesh.userData.key;GH.fill(NaN);mapMesh.position.set(0,0,0);
- mapMesh.scale.setScalar(MAPS);mapMesh.updateMatrixWorld(true);
- const box=new THREE.Box3().setFromObject(mapMesh);mapMesh.position.y=-box.min.y-6*MAPS/140;mapMesh.updateMatrixWorld(true);
- const v=new THREE.Vector3();mapMesh.traverse(o=>{if(!o.isMesh)return;if(o.material){o.material.metalness=0;o.material.roughness=key==='rain'?.55:1}
-  const p=o.geometry.attributes.position;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld);const a=Math.floor((v.x/MAPS+0.5)*GN),b=Math.floor((v.z/MAPS+0.5)*GN);if(a<0||b<0||a>=GN||b>=GN)continue;const q=b*GN+a;if(!(GH[q]>=v.y))GH[q]=v.y}});
- for(let pass=0;pass<12;pass++)for(let q=0;q<GN*GN;q++){if(GH[q]===GH[q])continue;const n=[GH[q-1],GH[q+1],GH[q-GN],GH[q+GN]].filter(h=>h===h);if(n.length)GH[q]=Math.max(...n)}
- ctl.maxDistance=Math.max(160,MAPS*3);if(typeof precip!=='undefined'){const ps=Math.max(.3,MAPS/140);precip.scale.set(ps,Math.max(.5,ps),ps);pm.size=psz()}const fs=Math.max(1,MAPS/140),fk=window._fogK||1;scene.fog.near=200*fk*fs;scene.fog.far=700*fk*fs}
-const MAPFILE={snow:'assets/ground_snow.glb',rain:'assets/ground_rain.glb',dry:'assets/ground_dry.glb'};let mapKey=null;
-function loadMap(key){if(key===mapKey)return;mapKey=key;const done=(g,tint)=>{if(mapKey!==key)return;if(mapMesh)scene.remove(mapMesh);
- mapMesh=g.scene;mapMesh.userData.key=key;if(tint)mapMesh.traverse(o=>{if(o.isMesh&&o.material)o.material.color.setHex(tint)});fitMap();
- scene.add(mapMesh);window._mapReady=true;if(window._rebuild)window._rebuild()};
- const L=new GLTFLoader();L.load(MAPFILE[key],g=>done(g),undefined,()=>{if(key==='snow'){window._mapReady=true;return}
-  L.load(MAPFILE.snow,g=>done(g,key==='rain'?0x8a7355:0xb89a6e),undefined,()=>{window._mapReady=true})})}
-const GOUT={snow:0xeef3f7,rain:0x5b4d3c,dry:0x8f7350};let curKind='clear';
-function setGround(kind){curKind=kind;const key=kind==='snow'?'snow':kind==='rain'?'rain':'dry';ground.material.color.setHex(GOUT[key]);loadMap(key);
+// land: one flat plain sized for exactly 10,000 trees
+const LAND=SP*Math.sqrt(N)+16;let curKind='clear';window._mapReady=true;
+function hAt(x,z){const r=Math.hypot(x,z),b=0.55*Math.sin(x*0.11+1.3)*Math.sin(z*0.09+.4)+0.35*Math.sin(x*0.31-1)*Math.sin(z*0.27+2.1);
+ const e=r<3?r/3:1,k=r>LAND?Math.max(0,1-(r-LAND)/10):1;return b*e*k-(1-k)*7}
+const landG=new THREE.PlaneGeometry(LAND*2+40,LAND*2+40,150,150).toNonIndexed();landG.rotateX(-Math.PI/2);
+{const p=landG.attributes.position,c=new Float32Array(p.count*3),rr=rng(5);for(let i=0;i<p.count;i+=3){const k=0.9+rr()*0.16;for(let t=0;t<3;t++){const x=p.getX(i+t),z=p.getZ(i+t);p.setY(i+t,hAt(x,z));c[(i+t)*3]=c[(i+t)*3+1]=c[(i+t)*3+2]=k}}
+ landG.setAttribute('color',new THREE.BufferAttribute(c,3));landG.computeVertexNormals()}
+const land=new THREE.Mesh(landG,new THREE.MeshLambertMaterial({color:0x8f6b49,vertexColors:true,flatShading:true}));scene.add(land);ground.position.y=-6.4;
+// small details at tree scale: pebbles and grass tufts
+const pebM=new THREE.MeshLambertMaterial({color:0x8d8a86,flatShading:true}),tufM=new THREE.MeshLambertMaterial({color:0xc9a64e,flatShading:true});
+const peb=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.34,0),pebM,1400),tuf=new THREE.InstancedMesh(new THREE.ConeGeometry(0.16,0.75,4),tufM,2200);
+{const M=new THREE.Matrix4(),q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),r=rng(77),E=new THREE.Euler();
+ const put=(mesh,i,lift)=>{const a=r()*6.283,d=Math.sqrt(r())*(LAND-2),x=Math.cos(a)*d,z=Math.sin(a)*d,s=0.6+r()*1.1;E.set((r()-.5)*.5,r()*6.28,(r()-.5)*.5);q.setFromEuler(E);P.set(x,hAt(x,z)+lift*s,z);S.set(s,s*(0.7+r()*.6),s);M.compose(P,q,S);mesh.setMatrixAt(i,M)};
+ for(let i=0;i<1400;i++)put(peb,i,0.08);for(let i=0;i<2200;i++)put(tuf,i,0.3);scene.add(peb);scene.add(tuf)}
+const LOOK={snow:[0xf2f6fa,0xdfe7ee,0xc9d3dc,0xb9b08a],rain:[0x5a4a3c,0x463a30,0x55585c,0x6f7a3e],dry:[0x8f6b49,0x76583d,0x8d8a86,0xc9a64e]};
+function psz(){return curKind==='rain'?0.3:0.6}
+function setGround(kind){curKind=kind;const g=LOOK[kind==='snow'?'snow':kind==='rain'?'rain':'dry'];land.material.color.setHex(g[0]);ground.material.color.setHex(g[1]);pebM.color.setHex(g[2]);tufM.color.setHex(g[3]);
  if(window._cap)window._cap.visible=kind==='snow'}
 const trunkG=new THREE.CylinderGeometry(0.22,0.3,1.6,6);trunkG.translate(0,0.8,0);
 const pineG=new THREE.ConeGeometry(1.25,3.2,7);pineG.translate(0,3.0,0);
@@ -186,7 +184,7 @@ const white=new THREE.MeshLambertMaterial({color:0xffffff});
  for(let i=0;i<n;i++){const a=i/n*6.283+r()*.02,d=230+r()*60,s=3+r()*3;M.makeScale(s,s*(0.8+r()*.6),s);M.setPosition(Math.cos(a)*d,0,Math.sin(a)*d);bg.setMatrixAt(i,M)}}
 const signGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color:0x8a5a3a});
  const post=new THREE.Mesh(new THREE.BoxGeometry(0.3,2.4,0.3),wood);post.position.set(0,1.2,-0.26);signGrp.add(post);
- const cv2=document.createElement('canvas');cv2.width=512;cv2.height=208;const g2=cv2.getContext('2d');g2.fillStyle='#fff3d6';g2.fillRect(0,0,512,208);g2.fillStyle='#1f5c33';g2.textAlign='center';g2.textBaseline='middle';g2.font='bold 64px sans-serif';g2.fillText('1번 나무 자리',256,104);
+ const cv2=document.createElement('canvas');cv2.width=512;cv2.height=208;const g2=cv2.getContext('2d');g2.fillStyle='#fff3d6';g2.fillRect(0,0,512,208);g2.fillStyle='#1f5c33';g2.textAlign='center';g2.textBaseline='middle';g2.font='bold 64px sans-serif';g2.fillText('팔로워 숲',256,104);
  const tex=new THREE.CanvasTexture(cv2);tex.colorSpace=THREE.SRGBColorSpace;
  const board=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.3,0.2),[new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({color:0xfff3d6}),new THREE.MeshLambertMaterial({map:tex}),new THREE.MeshLambertMaterial({color:0xfff3d6})]);board.position.y=2.4;signGrp.add(board);
  const sp=new THREE.Mesh(new THREE.ConeGeometry(0.45,1.1,6),new THREE.MeshLambertMaterial({color:0x3f9b4b}));sp.position.set(2.2,0.55,0.6);signGrp.add(sp);
@@ -194,14 +192,14 @@ const signGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color
 let meshes=[],idsInForest=[],posOf=[];
 
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function place(j){const r=rng(j*7919+13);const ang=j*2.39996323+r()*0.4,rad=SP*Math.sqrt(j+1)*(0.94+r()*0.12)+Math.max(2.2,9*MAPS/140);
+function place(j){const r=rng(j*7919+13);const ang=j*2.39996323+r()*0.4,rad=SP*Math.sqrt(j+1)*(0.94+r()*0.12)+3.4;
  return {x:Math.cos(ang)*rad,z:Math.sin(ang)*rad,s:0.8+r()*0.45,rot:r()*6.28,k:r()<0.55?0:1,c:Math.floor(r()*TH.leaves.length)}}
 
 let ids=[],index=new Map(),names=[],total=0,forest=1,sel=-1;
 function build(){
  lit=null;for(const m of meshes){scene.remove(m)}meshes=[];
  const off=(forest-1)*N;idsInForest=[];for(let j=0;j<N;j++){if(ids[off+j])idsInForest.push(j)}
- const n=idsInForest.length;posOf=[];{const need=sizeFor(n?idsInForest[n-1]+1:1);if(need!==MAPS){MAPS=need;fitMap()}}
+ const n=idsInForest.length;posOf=[];
  const trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x6b4a2f}),Math.max(1,n));
  const pine=new THREE.InstancedMesh(pineG,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,n));
  const round=new THREE.InstancedMesh(roundG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),Math.max(1,n));
@@ -217,13 +215,13 @@ function build(){
  for(const m of [trunk,pine,round,cap]){if(!m)continue;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();scene.add(m);meshes.push(m)}
  window._pick=[pine,round,trunk];
  $('hF').textContent=forest;
- view.querySelector('.empty')?.remove();signGrp.visible=false;
+ view.querySelector('.empty')?.remove();signGrp.visible=true;signGrp.position.y=hAt(0,0);
  if(!n){const e=document.createElement('div');e.className='empty';e.textContent='아직 빈 들판이에요. 팔로우하면 1번 나무의 주인이 돼요.';view.appendChild(e)}
  home(true);
 }
 function radius(){return SP*Math.sqrt(Math.max(1,idsInForest.length))+8}
 let fly=null;
-function home(now){const d=Math.max(24,178*MAPS/140);flyTo(new THREE.Vector3(0,0,4*MAPS/140),new THREE.Vector3(0,d*0.8,d*0.72),now)}
+function home(now){const d=Math.max(30,radius()*2.3);flyTo(new THREE.Vector3(0,1.5,0),new THREE.Vector3(0,d*0.8,d*0.72),now)}
 function flyTo(target,pos,now){if(now||reduce){ctl.target.copy(target);cam.position.copy(pos);fly=null;return}fly={t0:performance.now(),ft:ctl.target.clone(),fp:cam.position.clone(),tt:target,tp:pos}}
 
 // selection marker + tags
@@ -248,7 +246,7 @@ function kindOf(c){if(c===0||c===1)return'clear';if(c===2||c===3)return'cloudy';
 function applyWeather(kind,temp,isDay){const sky=new THREE.Color(TH.sky),grey=new THREE.Color(0xaeb9c4),night=new THREE.Color(0x101a33);
  let light=1,fogK=1;if(kind==='cloudy'){sky.lerp(grey,.6);light=.85}if(kind==='fog'){sky.lerp(grey,.75);light=.8;fogK=.35}if(kind==='rain'){sky.lerp(new THREE.Color(0x7f8c99),.8);light=.7;fogK=.7}if(kind==='snow'){sky.lerp(new THREE.Color(0xd7e0ea),.7);light=.9;fogK=.75}
  if(!isDay){sky.lerp(night,.85);light*=.45}
- scene.background=sky;scene.fog.color.copy(sky);window._fogK=fogK;scene.fog.near=200*fogK;scene.fog.far=700*fogK;hemi.intensity=1.1*light;sun.intensity=1.3*light*(kind==='clear'?1:.6);
+ scene.background=sky;scene.fog.color.copy(sky);window._fogK=fogK;scene.fog.near=300*fogK;scene.fog.far=1500*fogK;hemi.intensity=1.1*light;sun.intensity=1.3*light*(kind==='clear'?1:.6);
  precip.visible=!reduce&&(kind==='snow'||kind==='rain');fall=kind==='rain'?1.4:0.07;curKind=kind;pm.size=psz();pm.color.set(kind==='rain'?0xa9c6e6:0xffffff);
  setGround(kind);const w=$('hW');w.hidden=false;w.textContent='오늘 숲 날씨 · '+WX[kind]+(typeof temp==='number'?' '+Math.round(temp)+'°':'')+(isDay?'':' · 밤')}
 {const force=new URLSearchParams(location.search).get('wx');
