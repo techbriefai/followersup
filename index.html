@@ -192,8 +192,20 @@ const signGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color
  signGrp.position.set(0,0,0);scene.add(signGrp)}
 // billboard (future ad slot). Text comes from meta.json "board".
 const boardCv=document.createElement('canvas');boardCv.width=1024;boardCv.height=512;const boardTex=new THREE.CanvasTexture(boardCv);boardTex.colorSpace=THREE.SRGBColorSpace;
-function setBoard(b){const g=boardCv.getContext('2d'),L=(b&&b.lines&&b.lines.length?b.lines:['주변 지인에게','알려주세요']).slice(0,3);g.fillStyle=(b&&b.bg)||'#fff3d6';g.fillRect(0,0,1024,512);g.strokeStyle='#14251a';g.lineWidth=18;g.strokeRect(9,9,1006,494);
- g.fillStyle=(b&&b.color)||'#1f5c33';g.textAlign='center';g.textBaseline='middle';const fs=L.length>2?120:150;g.font='400 '+fs+'px "Jua","Gothic A1",sans-serif';L.forEach((t,i)=>g.fillText(String(t),512,256+(i-(L.length-1)/2)*fs*1.2,960));boardTex.needsUpdate=true;if(window._adpill)window._adpill.textContent=L.join(' ')}
+function setBoard(b){const g=boardCv.getContext('2d'),W=1024,H=512;
+ let notes=(b&&b.notes)||(b&&b.lines?[b.lines.join('\n')]:null);if(!notes||!notes.length)notes=['주변 지인에게\n알려주세요'];notes=notes.slice(0,3);
+ // wooden planks
+ for(let i=0;i<6;i++){const y=i*H/6;g.fillStyle=i%2?'#8a5a36':'#966440';g.fillRect(0,y,W,H/6+1);g.strokeStyle='rgba(40,22,10,.35)';g.lineWidth=3;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ // header
+ g.fillStyle='#14251a';g.fillRect(W/2-150,14,300,70);g.fillStyle='#ffd84a';g.textAlign='center';g.textBaseline='middle';g.font='400 52px "Jua","Gothic A1",sans-serif';g.fillText('게시판',W/2,51);
+ // paper notes
+ const n=notes.length,gap=28,top=108,ph=H-top-34,pw=Math.min(560,(W-80-gap*(n-1))/n),x0=(W-(pw*n+gap*(n-1)))/2,tilt=[-0.025,0.02,-0.015];
+ notes.forEach((t,i)=>{g.save();g.translate(x0+i*(pw+gap)+pw/2,top+ph/2);g.rotate(n===1?-0.012:tilt[i]);
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-pw/2+8,-ph/2+10,pw,ph);g.fillStyle='#fff8e6';g.fillRect(-pw/2,-ph/2,pw,ph);
+  g.fillStyle='#c8352b';g.beginPath();g.arc(0,-ph/2+20,13,0,7);g.fill();
+  const L=String(t).split('\n').slice(0,4),fs=Math.min(n===1?96:64,(pw-40)/Math.max(...L.map(x=>x.length))*1.05);
+  g.fillStyle='#1f5c33';g.font='400 '+fs+'px "Jua","Gothic A1",sans-serif';L.forEach((x,k)=>g.fillText(x,0,14+(k-(L.length-1)/2)*fs*1.2,pw-30));g.restore()});
+ boardTex.needsUpdate=true;if(window._adpill)window._adpill.textContent=notes.join(' ').replace(/\n/g,' ')}
 let boardMode='center';
 function layoutBoard(){const u=new URLSearchParams(location.search).get('board');boardMode=u||(window._board&&window._board.pos)||'center';
  if(boardMode==='center'){boardGrp.scale.setScalar(2);boardGrp.position.set(0,hAt(0,-2.2),-2.2);signGrp.position.set(-3.4,hAt(-3.4,2.4),2.4);signGrp.rotation.y=0.35}
@@ -201,6 +213,7 @@ function layoutBoard(){const u=new URLSearchParams(location.search).get('board')
 const boardGrp=new THREE.Group();{const wood=new THREE.MeshLambertMaterial({color:0x6b4a2f}),side=new THREE.MeshLambertMaterial({color:0x14251a}),face=new THREE.MeshBasicMaterial({map:boardTex,fog:false});
  for(const x of [-2.6,2.6]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.3,5.4,0.3),wood);post.position.set(x,2.7,0);boardGrp.add(post)}
  const panel=new THREE.Mesh(new THREE.BoxGeometry(7.2,3.6,0.3),[side,side,side,side,face,face]);panel.position.set(0,3.6,0.3);boardGrp.add(panel);
+ const roofM=new THREE.MeshLambertMaterial({color:0x3b2a1c});for(const sgn of [-1,1]){const rf=new THREE.Mesh(new THREE.BoxGeometry(8.2,0.16,1.0),roofM);rf.position.set(0,5.75,0.3+sgn*0.42);rf.rotation.x=sgn*0.5;boardGrp.add(rf)}
  scene.add(boardGrp);setBoard(null);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setBoard(window._board||null))}
 let meshes=[],idsInForest=[],posOf=[];
 
@@ -228,7 +241,7 @@ function build(){
  for(const m of [trunk,pine,round,cap]){if(!m)continue;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();scene.add(m);meshes.push(m)}
  window._pick=[pine,round,trunk];
  $('hF').textContent=forest;
- view.querySelector('.empty')?.remove();signGrp.visible=true;
+ view.querySelector('.empty')?.remove();signGrp.visible=false;
  if(!n){const e=document.createElement('div');e.className='empty';e.textContent='아직 빈 들판이에요. 팔로우하면 1번 나무의 주인이 돼요.';view.appendChild(e)}
  home(true);
 }
