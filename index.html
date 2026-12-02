@@ -157,8 +157,8 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x6b7b6a,1.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(60,120,40);scene.add(sun);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(600,64),new THREE.MeshLambertMaterial({color:TH.ground}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-3;scene.add(ground);
-const TIERS=[30,100,300,1000,3000,10000];function sizeFor(n){const cap=TIERS.find(t=>n<=t)||10000;return Math.max(30,Math.round(SP*Math.sqrt(cap)/0.30))}
-let MAPS=30,rawMap=null;const GN=84,GH=new Float32Array(GN*GN).fill(NaN);let mapMesh=null;
+const TIERS=[12,40,120,400,1200,4000,10000];function sizeFor(n){const cap=TIERS.find(t=>n<=t)||10000;return Math.max(17,Math.round(SP*Math.sqrt(cap)/0.30))}
+let MAPS=17,rawMap=null;const GN=84,GH=new Float32Array(GN*GN).fill(NaN);let mapMesh=null;
 function hAt(x,z){const u=Math.floor((x/MAPS+0.5)*GN),v=Math.floor((z/MAPS+0.5)*GN);if(u<0||v<0||u>=GN||v>=GN)return 0;const h=GH[v*GN+u];return h===h?h:0}
 function psz(){return (curKind==='rain'?0.28:0.6)*Math.max(.35,Math.min(1,MAPS/140*1.3))}
 function fitMap(){if(!mapMesh)return;const key=mapMesh.userData.key;GH.fill(NaN);mapMesh.position.set(0,0,0);
@@ -223,7 +223,7 @@ function build(){
 }
 function radius(){return SP*Math.sqrt(Math.max(1,idsInForest.length))+8}
 let fly=null;
-function home(now){const d=Math.max(34,178*MAPS/140);flyTo(new THREE.Vector3(0,0,4*MAPS/140),new THREE.Vector3(0,d*0.8,d*0.72),now)}
+function home(now){const d=Math.max(24,178*MAPS/140);flyTo(new THREE.Vector3(0,0,4*MAPS/140),new THREE.Vector3(0,d*0.8,d*0.72),now)}
 function flyTo(target,pos,now){if(now||reduce){ctl.target.copy(target);cam.position.copy(pos);fly=null;return}fly={t0:performance.now(),ft:ctl.target.clone(),fp:cam.position.clone(),tt:target,tp:pos}}
 
 // selection marker + tags
