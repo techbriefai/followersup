@@ -57,8 +57,23 @@ input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2
 @media(prefers-reduced-motion:reduce){.tag{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<!-- 미리보기 잠금: 공개할 때 이 블록(시작~끝)을 지우면 돼요 -->
+<style id="gateCss">#gate{position:fixed;inset:0;z-index:99999;background:#eef3f7;display:flex;align-items:center;justify-content:center;font:600 20px/1.6 system-ui,sans-serif;color:#40525f;text-align:center}</style>
+<script>
+(function(){var H='2218de535de8b68fb1edb309d929f03199fc1f1a580ad114d5958295263a3052';
+function open(){var g=document.getElementById('gate');if(g)g.remove()}
+function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+var k=new URLSearchParams(location.search).get('k');
+try{if(!k)k=localStorage.getItem('fs-preview')}catch(e){}
+document.addEventListener('DOMContentLoaded',function(){
+ if(!k||!window.crypto||!crypto.subtle)return;
+ crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(function(b){
+  if(hex(b)===H){try{localStorage.setItem('fs-preview',k)}catch(e){}open()}})})})();
+</script>
+<!-- 미리보기 잠금 끝 -->
 </head>
 <body>
+<div id="gate">🌱 팔로워 숲<br>준비 중이에요</div>
 <main>
   <header>
     <p class="brand">팔로워 숲 · @followersup.kr</p>
